@@ -14,7 +14,7 @@ import gi
 import time
 import signal
 import sys
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 gi.require_version('Atspi', '2.0')
@@ -103,9 +103,13 @@ class WindowTracker:
 
         return None, None
 
-    def _format_time(self, dt: datetime) -> str:
-        """Format time only (no date)."""
-        return dt.strftime("%H:%M:%S")
+    def _format_dt(self, dt: datetime) -> str:
+        """Format full date + time.
+
+        The date is logged on every timestamp so the UI never has to guess
+        which calendar day an entry belongs to.
+        """
+        return dt.strftime("%Y-%m-%d %H:%M:%S")
 
     def _format_duration(self, seconds: float) -> str:
         """Format duration in human-readable form."""
@@ -126,30 +130,39 @@ class WindowTracker:
         duration_str = self._format_duration(duration)
 
         entry = f"""-----------------------
-{self._format_time(start_time)}
+{self._format_dt(start_time)}
 Status: {status}
 Window: {window}
 App: {app}
-End: {self._format_time(end_time)}
+End: {self._format_dt(end_time)}
 Duration: {duration_str}"""
 
         print(entry)
         with open(LOG_FILE, 'a') as f:
             f.write(entry + '\n')
 
-    def _log_focus_end(self, force: bool = False):
-        """Log when current window loses focus."""
+    def _log_focus_end(self, force: bool = False, end_time: datetime | None = None):
+        """Log when current window loses focus.
+
+        end_time defaults to now, but callers may pass an earlier moment (e.g.
+        when going AFK, the active period really ended when input stopped, not
+        when the idle threshold fired).
+        """
         if self.current_window and self.focus_start_time:
-            duration = (datetime.now() - self.focus_start_time).total_seconds()
+            if end_time is None:
+                end_time = datetime.now()
+            duration = (end_time - self.focus_start_time).total_seconds()
             # Skip very short focus periods (likely title changes like spinners)
-            # Unless force=True (e.g., on shutdown)
+            # Unless force=True (e.g., on shutdown). A non-positive duration can
+            # occur if the focus window only appeared after input had stopped;
+            # the guard below drops it so it isn't miscounted as active time.
             if force or duration >= MIN_FOCUS_DURATION_SEC:
                 self._log_entry(
                     status="Active",
                     window=self.current_window,
                     app=self.current_app,
                     start_time=self.focus_start_time,
-                    end_time=datetime.now()
+                    end_time=end_time
                 )
 
     def _log_afk_end(self):
@@ -168,10 +181,15 @@ Duration: {duration_str}"""
         idle_time = self._get_idle_time_ms()
 
         if idle_time >= AFK_THRESHOLD_MS and not self.is_afk:
-            # User just went AFK - log the current focus period first
-            self._log_focus_end()
+            # User just went AFK. The idle monitor reports how long it's been
+            # since the last input, so the user actually stopped interacting
+            # idle_time ago. Backdate the AFK start to that moment and end the
+            # active focus period there too, so the idle gap (including the
+            # threshold window) is counted as AFK instead of active time.
+            afk_start = datetime.now() - timedelta(milliseconds=idle_time)
+            self._log_focus_end(end_time=afk_start)
             self.is_afk = True
-            self.afk_start_time = datetime.now()
+            self.afk_start_time = afk_start
         elif idle_time < AFK_THRESHOLD_MS and self.is_afk:
             # User returned from AFK
             self._log_afk_end()

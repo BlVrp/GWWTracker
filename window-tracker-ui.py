@@ -38,7 +38,14 @@ OLD_FORMAT_RE = re.compile(
     r"App: (.+?) \| Window: (.+?) \| Duration: (\d+)s\s*$"
 )
 TIME_RE = re.compile(r"^\d{2}:\d{2}:\d{2}$")
+DATETIME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$")
 DURATION_RE = re.compile(r"^(?:(\d+)h\s*)?(?:(\d+)m\s*)?(?:(\d+)s)?$")
+
+# A backward jump in a time-only block smaller than this is an artifact, not a
+# midnight crossing: AFK entries are backdated a second or two before the
+# previous entry's end (see the tracker's idle-backdating logic), and counting
+# each as a new day used to scatter one real day across several dates.
+AFK_BACKDATE_SLOP_SEC = 120
 
 
 def parse_duration(s: str) -> int:
@@ -55,21 +62,39 @@ def parse_time(s: str) -> int:
     return int(h) * 3600 + int(m) * 60 + int(se)
 
 
+def parse_clock(s: str):
+    """Parse a 'YYYY-MM-DD HH:MM:SS' or bare 'HH:MM:SS' timestamp.
+
+    Returns (date_str_or_None, seconds_into_day). New-format entries carry an
+    explicit date; legacy entries are time-only and yield None for the date.
+    """
+    s = s.strip()
+    m = DATETIME_RE.match(s)
+    if m:
+        return m.group(1), parse_time(m.group(2))
+    if TIME_RE.match(s):
+        return None, parse_time(s)
+    raise ValueError(f"unrecognized timestamp: {s!r}")
+
+
 def parse_log(path: Path):
     """
     Returns list of entries:
       {date, start_sec, end_sec, status, app, window, duration_sec}
 
-    Handles old single-line FOCUS_END format and new multi-line block format.
+    Three entry shapes are recognised:
+      * legacy single-line bracketed FOCUS_END entries (carry an explicit date)
+      * dated multi-line blocks (current tracker + repaired history; the start
+        and End lines carry an explicit date, so no guessing is needed)
+      * legacy time-only multi-line blocks (no date) — these predate the
+        date-logging fix and can only be dated heuristically.
 
-    Date inference for new-format (time-only) entries:
-      1. Forward pass: advance date by 1 whenever start_sec jumps backward.
-         (Catches the common case where the tracker keeps running past midnight.)
-      2. Anchor to file mtime: the last entry's date should equal mtime's date.
-         If the forward pass ends N days short, distribute N day-rollovers
-         across the N longest "silent gaps" — gaps where the tracker was
-         off (no backward jump fired) but a long pause followed. This
-         catches cases where the tracker was stopped overnight.
+    For time-only blocks the date is inferred by a forward pass that advances
+    the day on a genuine backward time jump (a real midnight crossing is a huge
+    jump; tiny AFK backdate artifacts below AFK_BACKDATE_SLOP_SEC are ignored).
+    Any explicitly-dated entry resyncs current_date exactly, so this heuristic
+    only ever affects the legacy time-only stretch of the log. The trailing
+    mtime anchor below is a no-op once the log ends in dated entries.
     """
     entries = []
     current_date = None
@@ -115,9 +140,10 @@ def parse_log(path: Path):
                 block.append(lines[j].rstrip("\n"))
                 j += 1
 
+            head = block[0].strip() if block else ""
             valid = (
                 len(block) == 6
-                and TIME_RE.match(block[0].strip())
+                and (TIME_RE.match(head) or DATETIME_RE.match(head))
                 and block[1].startswith("Status:")
                 and block[2].startswith("Window:")
                 and block[3].startswith("App:")
@@ -126,17 +152,19 @@ def parse_log(path: Path):
             )
             if valid and current_date is not None:
                 try:
-                    start_sec = parse_time(block[0].strip())
+                    d0, start_sec = parse_clock(block[0])
                     status = block[1].split(":", 1)[1].strip()
                     window = block[2].split(":", 1)[1].strip()
                     app = block[3].split(":", 1)[1].strip()
-                    end_t = block[4].split(":", 1)[1].strip()
-                    end_sec = parse_time(end_t)
+                    _, end_sec = parse_clock(block[4].split(":", 1)[1])
                     dur_s = parse_duration(block[5].split(":", 1)[1])
 
-                    if start_sec < last_end_sec:
+                    if d0 is not None:
+                        # Explicit date — trust it and resync the cursor.
+                        current_date = datetime.strptime(d0, "%Y-%m-%d").date()
+                    elif start_sec < last_end_sec - AFK_BACKDATE_SLOP_SEC:
                         current_date = current_date + timedelta(days=1)
-                    elif last_end_sec >= 0:
+                    elif last_end_sec >= 0 and start_sec > last_end_sec:
                         silent_gaps.append((len(entries), start_sec - last_end_sec))
 
                     if end_sec < start_sec:
@@ -431,6 +459,7 @@ main {
 let pxPerMin = 3; // 180px per hour column at default zoom
 const MIN_PX_PER_MIN = 0.5;
 const MAX_PX_PER_MIN = 30;
+const REFRESH_MS = 60000; // auto-refresh records every minute
 let lastEntries = [];
 const $ = id => document.getElementById(id);
 
@@ -466,6 +495,19 @@ async function loadDates() {
 async function loadDay(date) {
   const r = await fetch('/api/day?date=' + encodeURIComponent(date));
   render(await r.json());
+}
+
+async function refresh() {
+  // Re-fetch the date list (a new day may have appeared) and reload the
+  // current day's records. Scroll and zoom are preserved across the rebuild.
+  const wasLatest = currentDate === availableDates[availableDates.length - 1];
+  await loadDates();
+  if (!availableDates.length) return;
+  if (wasLatest || !availableDates.includes(currentDate)) {
+    setDate(availableDates[availableDates.length - 1]);
+  } else {
+    loadDay(currentDate);
+  }
 }
 
 function buildTimeline(entries) {
@@ -638,6 +680,8 @@ document.addEventListener('keydown', e => {
     const first = document.querySelector('.entry');
     if (first) first.scrollIntoView({block: 'center'});
   }, 100);
+
+  setInterval(refresh, REFRESH_MS);
 })();
 </script>
 </body>
