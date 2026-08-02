@@ -9,9 +9,10 @@ from urllib.parse import parse_qs, urlparse
 
 from ..logformat import parse_log
 from ..paths import DEFAULT_CONFIG, DEFAULT_LOG, STATIC_DIR
-from . import assets
+from . import assets, config
 from .aggregate import aggregate_by_day, day_summary
-from .config import load_theme
+
+MAX_BODY_BYTES = 64 * 1024  # a settings document is a few hundred bytes
 
 
 class Cache:
@@ -68,11 +69,55 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self._serve_file(url.path)
 
+    def do_POST(self):
+        if urlparse(self.path).path != "/api/settings":
+            self._not_found()
+            return
+
+        # This is the only route that writes anything, and the server has no
+        # auth — it is trusted because it only listens on loopback. That still
+        # leaves any page in the browser able to reach it, so refuse requests
+        # that carry a foreign Origin, and require a JSON content type, which
+        # forces a preflight that never gets answered.
+        origin = self.headers.get("Origin")
+        if origin is not None and origin != f"http://{self.headers.get('Host')}":
+            self._send(b"cross-origin request rejected", "text/plain", 403)
+            return
+        if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+            self._send(b"expected application/json", "text/plain", 415)
+            return
+
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            length = 0
+        if not 0 < length <= MAX_BODY_BYTES:
+            self._send(b"missing or oversized request body", "text/plain", 400)
+            return
+
+        try:
+            blocks = json.loads(self.rfile.read(length))
+        except ValueError:
+            self._send(b"invalid json", "text/plain", 400)
+            return
+        # The knobs themselves are the page's business; all this checks is that
+        # the document is shaped like the blocks the config file is made of.
+        if not isinstance(blocks, dict) or not all(
+            isinstance(v, dict) for v in blocks.values()
+        ):
+            self._send(b"expected an object of setting blocks", "text/plain", 400)
+            return
+
+        try:
+            self._send_json(config.save(self.config_path, blocks))
+        except OSError as exc:
+            self._send(f"could not write config: {exc}".encode(), "text/plain", 500)
+
     def _serve_api(self, path: str, qs: dict):
-        # Answered before the cache refresh — the palette doesn't depend on the
-        # log, and the page polls this on every refresh tick.
-        if path == "/api/theme":
-            self._send_json(load_theme(self.config_path))
+        # Answered before the cache refresh — settings don't depend on the log,
+        # and the page polls this on every refresh tick.
+        if path == "/api/settings":
+            self._send_json(config.load(self.config_path))
             return
 
         self.cache.refresh()

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Window Tracker — Settings</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/header.css">
+<!-- The preview reuses the dashboard's own bar rows, so it needs their CSS. -->
+<link rel="stylesheet" href="/css/sidebar.css">
+<link rel="stylesheet" href="/css/settings.css">
+</head>
+<body>
+<header>
+  <img class="logo" src="/logo.png" alt="">
+  <h1>Settings</h1>
+  <a class="back-link" href="/">‹ Dashboard</a>
+  <div class="actions">
+    <span id="status" class="status" role="status"></span>
+    <button id="reset">Reset to defaults</button>
+    <button id="save" class="primary">Save</button>
+  </div>
+</header>
+<main class="settings">
+  <div class="fields">
+    <section class="section">
+      <h2>Palette</h2>
+      <p class="lede">
+        An app's colour is derived from its name, so it stays the same across
+        days and machines. You don't pick the colours — you describe the space
+        they're drawn from.
+      </p>
+      <div id="fields-theme"></div>
+    </section>
+    <section class="section">
+      <h2>Dashboard</h2>
+      <div id="fields-dashboard"></div>
+    </section>
+  </div>
+  <aside class="preview">
+    <h2>Preview</h2>
+    <p class="lede" id="preview-source">Your most recent day's apps.</p>
+    <div class="swatches" id="swatch-blocks"></div>
+    <div id="swatch-bars"></div>
+    <p class="lede footnote">
+      Saved settings reach an open dashboard on its next auto-refresh.
+    </p>
+  </aside>
+</main>
+<script type="module" src="/js/settings.js"></script>
+</body>
+</html>

@@ -1,28 +1,41 @@
-import { fetchDates, fetchDay, fetchTheme } from './api.js';
+import { fetchConfig, fetchDates, fetchDay } from './api.js';
 import { buildBars } from './bars.js';
+import { getDashboard, setDashboard } from './config.js';
 import { $ } from './dom.js';
 import { fmtDuration } from './format.js';
 import { setTheme } from './palette.js';
-import { buildTimeline, resetZoom, zoomBy } from './timeline.js';
+import { buildTimeline, resetZoom, setDefaultZoom, zoomBy } from './timeline.js';
 
-const REFRESH_MS = 60000; // auto-refresh records every minute
-const TOP_APPS_SHOWN = 15;
 const ZOOM_STEP = 1.25;
 const WHEEL_ZOOM_STEP = 1.15;
 
 let availableDates = [];
 let currentDate = null;
+let refreshTimer = null;
+let refreshSeconds = null;
 
 async function loadDates() {
   availableDates = await fetchDates();
 }
 
-async function loadTheme() {
+async function loadConfig() {
   try {
-    setTheme(await fetchTheme());
+    const cfg = await fetchConfig();
+    setTheme(cfg.theme);
+    setDashboard(cfg.dashboard);
   } catch (err) {
-    console.warn('theme fetch failed, keeping defaults:', err);
+    console.warn('settings fetch failed, keeping defaults:', err);
   }
+  applyRefreshInterval();
+}
+
+/** Restart the poll timer only when the configured interval actually changed. */
+function applyRefreshInterval() {
+  const seconds = getDashboard().refreshSeconds;
+  if (seconds === refreshSeconds) return;
+  refreshSeconds = seconds;
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = seconds > 0 ? setInterval(refresh, seconds * 1000) : null;
 }
 
 async function loadDay(date) {
@@ -32,9 +45,9 @@ async function loadDay(date) {
 async function refresh() {
   // Re-fetch the date list (a new day may have appeared) and reload the
   // current day's records. Scroll and zoom are preserved across the rebuild.
-  // The palette rides along so config edits land without reloading the page.
+  // Settings ride along so an edit lands without reloading the page.
   const wasLatest = currentDate === availableDates[availableDates.length - 1];
-  await Promise.all([loadTheme(), loadDates()]);
+  await Promise.all([loadConfig(), loadDates()]);
   if (!availableDates.length) return;
   if (wasLatest || !availableDates.includes(currentDate)) {
     setDate(availableDates[availableDates.length - 1]);
@@ -45,11 +58,15 @@ async function refresh() {
 
 function render(data) {
   const s = data.summary || {};
+  const dash = getDashboard();
   $('stat-active').textContent = fmtDuration(s.total_active || 0);
   $('stat-afk').textContent = fmtDuration(s.total_afk || 0);
   $('stat-tracked').textContent = fmtDuration((s.total_active || 0) + (s.total_afk || 0));
-  buildTimeline(data.entries || []);
-  buildBars('top-apps', (s.top_apps || []).slice(0, TOP_APPS_SHOWN), x => x.app, x => x.app);
+  // Hiding AFK only clears it off the timeline; it stays in the totals above,
+  // which is the point of hiding it — the day still has to add up.
+  const entries = data.entries || [];
+  buildTimeline(dash.showAfk ? entries : entries.filter(e => e.status !== 'AFK'));
+  buildBars('top-apps', (s.top_apps || []).slice(0, dash.topApps), x => x.app, x => x.app);
   buildBars('top-windows', s.top_windows || [], x => x.window || '(no title)', x => x.app);
   updateNavButtons();
 }
@@ -85,7 +102,9 @@ document.addEventListener('keydown', e => {
 });
 
 (async function init() {
-  await Promise.all([loadTheme(), loadDates()]);
+  await Promise.all([loadConfig(), loadDates()]);
+  setDefaultZoom(getDashboard().zoom);
+  resetZoom();
   if (!availableDates.length) {
     $('timeline').innerHTML = '<div class="empty" style="padding:40px 20px;">No data found in log</div>';
     return;
@@ -115,6 +134,4 @@ document.addEventListener('keydown', e => {
     const first = document.querySelector('.entry');
     if (first) first.scrollIntoView({block: 'center'});
   }, 100);
-
-  setInterval(refresh, REFRESH_MS);
 })();

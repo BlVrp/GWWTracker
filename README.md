@@ -40,9 +40,10 @@ GNOME/Wayland-native focus tracking and nothing more.
   input you're marked Away From Keyboard.
 - **Local web UI** — a vertical, zoomable timeline plus "Top Apps" / "Top
   Windows" breakdowns, served from `127.0.0.1` only.
-- **Configurable palette** — app colours are still derived from the app name,
-  but you choose the colour space they come from: a base colour, a harmony
-  scheme, and how vivid it all is. See [Dashboard palette](#dashboard-palette).
+- **Settings page** — a gear icon opens a settings page with a live preview
+  against your own apps. App colours are still derived from the app name, but
+  you choose the colour space they come from: a base colour, a harmony scheme,
+  and how vivid it all is. See [The settings page](#the-settings-page).
 - **Runs as a user service** — starts on login, restarts on failure, no root
   required.
 
@@ -97,6 +98,7 @@ journalctl --user -u window-tracker.service -f     # follow the log
 - **← / →** arrow keys move between days.
 - **Ctrl + scroll**, or the `−` / `1×` / `+` buttons, zoom the timeline.
 - Hover any block for the app, window title, and exact time range.
+- The **gear icon**, top right, opens [the settings page](#the-settings-page).
 
 ### Running pieces manually (without the service)
 
@@ -156,12 +158,15 @@ Edit the constants near the top of `windowtracker/tracker/daemon.py`:
 
 The UI port can be overridden: `WINDOW_TRACKER_UI_PORT=9000 ./window-tracker-ui-launch.sh`.
 
-### Dashboard palette
+### The settings page
 
-Each app's colour is derived from a hash of its name, so it stays the same
-across days and machines without anything being stored. You don't pick the
-colours; you describe the space they're drawn from, in
-`~/.config/window-tracker/ui.json` (or wherever `--config` points):
+Everything below can be set from the dashboard itself — click the **gear icon**
+in the top-right corner. The palette section previews against your own most
+recent day, so you can see what a change does before saving it. Saved settings
+reach an already-open dashboard on its next auto-refresh.
+
+Settings are stored in `~/.config/window-tracker/ui.json` (or wherever
+`--config` points), which you can equally well edit by hand:
 
 ```json
 {
@@ -170,13 +175,23 @@ colours; you describe the space they're drawn from, in
     "scheme": "analogous",
     "preset": "vivid",
     "seed": 323
+  },
+  "dashboard": {
+    "refreshSeconds": 60,
+    "showAfk": true
   }
 }
 ```
 
-The file is optional and every key is — anything missing keeps its default. It's
-re-read on each auto-refresh, so an edit shows up within a minute without
-restarting the server.
+The file is optional and so is every key — anything missing keeps its default.
+It's re-read on each auto-refresh, so a hand-edit shows up within a minute
+without restarting the server.
+
+### Dashboard palette
+
+Each app's colour is derived from a hash of its name, so it stays the same
+across days and machines without anything being stored. You don't pick the
+colours; you describe the space they're drawn from.
 
 | Key      | Default     | Meaning                                                                   |
 | -------- | ----------- | ------------------------------------------------------------------------- |
@@ -199,6 +214,17 @@ deliberate, but there are only so many distinguishable blues, so two apps will
 eventually share one. Raising `steps`/`shades` buys room; changing `seed`
 re-deals the whole assignment, which is usually the faster fix when it's
 specifically the two apps you use most that clash.
+
+### Dashboard behaviour
+
+The `dashboard` block holds the rest:
+
+| Key              | Default | Meaning                                                        |
+| ---------------- | ------- | -------------------------------------------------------------- |
+| `refreshSeconds` | `60`    | How often the page reloads the day. `0` turns auto-refresh off. |
+| `zoom`           | `3`     | Timeline pixels per minute on open; what `1×` returns to.       |
+| `topApps`        | `15`    | Rows in the Top Apps list.                                      |
+| `showAfk`        | `true`  | Draw AFK blocks on the timeline. Totals count them either way.  |
 
 ## Development
 

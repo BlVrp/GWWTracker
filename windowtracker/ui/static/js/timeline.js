@@ -1,12 +1,10 @@
+import { ZOOM_MAX, ZOOM_MIN, DASHBOARD_DEFAULTS } from './config.js';
 import { $, el, escapeHtml } from './dom.js';
 import { fmtDuration, fmtTime } from './format.js';
 import { appTone, toneCss, TEXT_FLIP_L } from './palette.js';
 
-export const DEFAULT_PX_PER_MIN = 3; // 180px per hour column at default zoom
-const MIN_PX_PER_MIN = 0.5;
-const MAX_PX_PER_MIN = 30;
-
-let pxPerMin = DEFAULT_PX_PER_MIN;
+let pxPerMin = DASHBOARD_DEFAULTS.zoom;   // 3 px/min is a 180px hour column
+let defaultPxPerMin = pxPerMin;           // what the 1× button returns to
 let lastEntries = [];
 
 function computeColumns(entries) {
@@ -90,8 +88,13 @@ export function buildTimeline(entries) {
   }
 }
 
+/** Set the zoom the page opens at, and that the 1× button returns to. */
+export function setDefaultZoom(px) {
+  defaultPxPerMin = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, px));
+}
+
 export function setZoom(newPx, anchorClientY) {
-  newPx = Math.max(MIN_PX_PER_MIN, Math.min(MAX_PX_PER_MIN, newPx));
+  newPx = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, newPx));
   if (newPx === pxPerMin) return;
   const panel = document.querySelector('.timeline-panel');
   const rect = panel.getBoundingClientRect();
@@ -103,7 +106,7 @@ export function setZoom(newPx, anchorClientY) {
 }
 
 export const zoomBy = (factor, anchorClientY) => setZoom(pxPerMin * factor, anchorClientY);
-export const resetZoom = () => setZoom(DEFAULT_PX_PER_MIN);
+export const resetZoom = () => setZoom(defaultPxPerMin);
 
 function showPopup(ev, e) {
   const p = $('popup');

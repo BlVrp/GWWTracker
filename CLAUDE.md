@@ -24,15 +24,23 @@ windowtracker/
     server.py     routes, the mtime-keyed parse Cache, the CLI
     assets.py     static/ path resolution, content types, traversal guard
     aggregate.py  per-day totals, top apps, top windows
-    config.py     reads ~/.config/window-tracker/ui.json
-    static/       the dashboard itself — index.html, css/, js/
+    config.py     reads/writes ~/.config/window-tracker/ui.json
+    static/       the pages themselves — index.html, settings.html, css/, js/
 ```
 
 The page is served **off disk**, so a CSS or JS edit needs a browser refresh,
-not a server restart. `/api/theme` forwards the config file's `theme` block
-verbatim; the palette's defaults and validation live in
-[js/palette.js](windowtracker/ui/static/js/palette.js) (`THEME_DEFAULTS`,
-`normalizeTheme`), so Python deliberately knows nothing about the knobs.
+not a server restart. Two pages: `index.html` (dashboard) and `settings.html`,
+reached by the gear in the header.
+
+The API is `/api/dates`, `/api/day?date=`, and `/api/settings` (GET reads
+`ui.json`, POST merges top-level blocks into it). **Python knows nothing about
+the settings themselves** — it moves JSON in and out and checks only that the
+document is an object of objects. Every default, bound and fallback lives in
+the page: [js/palette.js](windowtracker/ui/static/js/palette.js)
+(`THEME_DEFAULTS`, `normalizeTheme`) and
+[js/config.js](windowtracker/ui/static/js/config.js) (`DASHBOARD_DEFAULTS`,
+`normalizeDashboard`). Adding a knob means touching those and the `FIELDS`
+table in `js/settings.js` — never `ui/config.py`.
 
 Supporting pieces: [install.sh](install.sh) renders the `.in` templates into a
 per-user systemd unit and a desktop entry that point back at this clone —
@@ -77,6 +85,9 @@ examples).
 - Diagnostics go to stderr; the tracker also prints each logged entry to stdout
   so `journalctl` shows it.
 - The UI binds `127.0.0.1` by default — keep it that way; there is no auth.
+  `POST /api/settings` is the only route that writes, and it leans on that: it
+  rejects a foreign `Origin` and requires a JSON content type so a page on
+  another site can't quietly reach it. Any new write route needs the same.
 
 ## Commit messages
 
