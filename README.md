@@ -39,6 +39,9 @@ GNOME/Wayland-native focus tracking and nothing more.
   input you're marked Away From Keyboard.
 - **Local web UI** — a vertical, zoomable timeline plus "Top Apps" / "Top
   Windows" breakdowns, served from `127.0.0.1` only.
+- **Configurable palette** — app colours are still derived from the app name,
+  but you choose the colour space they come from: a base colour, a harmony
+  scheme, and how vivid it all is. See [Dashboard palette](#dashboard-palette).
 - **Runs as a user service** — starts on login, restarts on failure, no root
   required.
 
@@ -140,6 +143,50 @@ Edit the constants near the top of `window-tracker.py`:
 | `MIN_FOCUS_DURATION_SEC`  | 2       | Ignore focus blips shorter than this.      |
 
 The UI port can be overridden: `WINDOW_TRACKER_UI_PORT=9000 ./window-tracker-ui-launch.sh`.
+
+### Dashboard palette
+
+Each app's colour is derived from a hash of its name, so it stays the same
+across days and machines without anything being stored. You don't pick the
+colours; you describe the space they're drawn from, in
+`~/.config/window-tracker/ui.json` (or wherever `--config` points):
+
+```json
+{
+  "theme": {
+    "base": "#6ea1ff",
+    "scheme": "analogous",
+    "preset": "vivid",
+    "seed": 323
+  }
+}
+```
+
+The file is optional and every key is — anything missing keeps its default. It's
+re-read on each auto-refresh, so an edit shows up within a minute without
+restarting the server.
+
+| Key      | Default     | Meaning                                                                   |
+| -------- | ----------- | ------------------------------------------------------------------------- |
+| `base`   | `#6ea1ff`   | The colour the palette is built around. Any hex; `#rgb` works too.        |
+| `scheme` | `rainbow`   | How it fans out — see below.                                              |
+| `preset` | `vivid`     | `vivid`, `muted`, `pastel`, `earthy`, `neon`.                             |
+| `spread` | `30`        | Degrees of hue wander within one family. `0` pins each family to one hue. |
+| `steps`  | `16`        | Distinct hues per family.                                                 |
+| `shades` | `4`         | Lightness levels, so apps sharing a hue still differ.                     |
+| `seed`   | `323`       | Reshuffles which app gets which slot. Nothing else changes.               |
+
+Schemes, from tightest to widest: `monochrome`, `analogous`,
+`complementary`, `split-complementary`, `triadic`, `tetradic`, `rainbow`.
+The default `rainbow` uses the whole circle, which is what the dashboard did
+before this was configurable — `base` barely matters there, and starts to
+matter as you narrow the scheme.
+
+Narrow schemes are the trade: `monochrome` off a single blue looks calm and
+deliberate, but there are only so many distinguishable blues, so two apps will
+eventually share one. Raising `steps`/`shades` buys room; changing `seed`
+re-deals the whole assignment, which is usually the faster fix when it's
+specifically the two apps you use most that clash.
 
 ## Development
 

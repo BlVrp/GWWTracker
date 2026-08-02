@@ -14,7 +14,10 @@ no build step, no virtualenv, no third-party packages:
 - [window-tracker-ui.py](window-tracker-ui.py) — dashboard. A `http.server`
   that parses the log, aggregates per day, and serves one self-contained HTML
   page (`INDEX_HTML`, an r-string containing all CSS and JS) plus a small JSON
-  API (`/api/dates`, `/api/day?date=`).
+  API (`/api/dates`, `/api/day?date=`, `/api/theme`). `/api/theme` forwards the
+  optional `~/.config/window-tracker/ui.json`; the palette's defaults and
+  validation live in the page (`THEME_DEFAULTS`, `normalizeTheme`), so Python
+  deliberately knows nothing about the knobs.
 
 Supporting pieces: [install.sh](install.sh) renders the `.in` templates into a
 per-user systemd unit and a desktop entry that point back at this clone —
