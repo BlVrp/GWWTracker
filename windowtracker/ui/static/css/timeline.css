@@ -1,0 +1,65 @@
+.timeline-panel {
+  overflow: auto;
+  position: relative;
+  background: var(--bg);
+}
+.timeline {
+  position: relative;
+  margin: 0 12px 12px 50px;
+  padding-top: 4px;
+}
+.hour-row {
+  position: relative;
+  border-top: 1px solid var(--border);
+}
+.hour-row:last-child { border-bottom: 1px solid var(--border); }
+.hour-row .hour-label {
+  position: absolute;
+  left: -50px;
+  top: -7px;
+  width: 42px;
+  text-align: right;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.entry {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-radius: 2px;
+  cursor: pointer;
+  font-size: 10px;
+  padding: 1px 5px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: rgba(255,255,255,0.95);
+  border: 1px solid rgba(0,0,0,0.25);
+  line-height: 1.3;
+}
+.entry.afk {
+  background: repeating-linear-gradient(
+    45deg, var(--afk-a), var(--afk-a) 5px,
+    var(--afk-b) 5px, var(--afk-b) 10px
+  );
+  color: var(--muted);
+}
+.entry:hover { outline: 2px solid var(--accent); z-index: 10; }
+
+/* Hover card for a timeline block. */
+.popup {
+  position: fixed;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 8px 12px;
+  max-width: 420px;
+  box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  pointer-events: none;
+  z-index: 100;
+  font-size: 12px;
+}
+.popup .pp-app { font-weight: 600; }
+.popup .pp-window { color: var(--muted); margin-top: 3px; word-break: break-word; white-space: normal; }
+.popup .pp-time { color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 5px; }

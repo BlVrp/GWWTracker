@@ -4,20 +4,35 @@ Guidance for agents working in this repo.
 
 ## What this is
 
-A local activity tracker for GNOME/Wayland. Two standard-library Python files,
-no build step, no virtualenv, no third-party packages:
+A local activity tracker for GNOME/Wayland. No build step, no virtualenv, no
+third-party packages — standard library everywhere except one module.
 
-- [window-tracker.py](window-tracker.py) — daemon. Polls AT-SPI for the active
-  window and Mutter's `IdleMonitor` D-Bus interface for idle time, appends
-  multi-line blocks to `~/.local/share/window-tracker/focus.log`. Requires
-  PyGObject (`gi`); this is the *only* non-stdlib dependency in the project.
-- [window-tracker-ui.py](window-tracker-ui.py) — dashboard. A `http.server`
-  that parses the log, aggregates per day, and serves one self-contained HTML
-  page (`INDEX_HTML`, an r-string containing all CSS and JS) plus a small JSON
-  API (`/api/dates`, `/api/day?date=`, `/api/theme`). `/api/theme` forwards the
-  optional `~/.config/window-tracker/ui.json`; the palette's defaults and
-  validation live in the page (`THEME_DEFAULTS`, `normalizeTheme`), so Python
-  deliberately knows nothing about the knobs.
+[window-tracker.py](window-tracker.py) and
+[window-tracker-ui.py](window-tracker-ui.py) at the repo root are **thin shims**
+that import and call `main()`. They stay where they are because install.sh bakes
+their paths into the generated systemd unit and the launcher `pkill`s on them;
+put real code in the package instead.
+
+```
+windowtracker/
+  paths.py        every filesystem location, in one place
+  logformat.py    the log format: render_entry (writer) + parse_log (reader)
+  tracker/
+    desktop.py    AT-SPI + Mutter IdleMonitor — the ONLY module importing `gi`
+    daemon.py     focus/AFK state machine and the poll loop
+  ui/
+    server.py     routes, the mtime-keyed parse Cache, the CLI
+    assets.py     static/ path resolution, content types, traversal guard
+    aggregate.py  per-day totals, top apps, top windows
+    config.py     reads ~/.config/window-tracker/ui.json
+    static/       the dashboard itself — index.html, css/, js/
+```
+
+The page is served **off disk**, so a CSS or JS edit needs a browser refresh,
+not a server restart. `/api/theme` forwards the config file's `theme` block
+verbatim; the palette's defaults and validation live in
+[js/palette.js](windowtracker/ui/static/js/palette.js) (`THEME_DEFAULTS`,
+`normalizeTheme`), so Python deliberately knows nothing about the knobs.
 
 Supporting pieces: [install.sh](install.sh) renders the `.in` templates into a
 per-user systemd unit and a desktop entry that point back at this clone —
@@ -28,10 +43,9 @@ installation.
 
 **DRY.** Before adding a function, check whether an existing one covers it.
 Duplicated parsing, formatting, or layout logic should be factored into a
-shared helper — e.g. duration/time formatting lives in one place per file, not
-inlined at each call site. If the same idea appears in both Python files, prefer
-keeping the log *format* the single contract between them rather than copying
-logic across.
+shared helper — e.g. duration/time formatting lives in one place per module, not
+inlined at each call site. Anything the daemon and the dashboard both need to
+agree on belongs in `logformat.py`; that module is the contract between them.
 
 **Comments explain why, not what.** Never restate the code:
 
@@ -54,7 +68,10 @@ examples).
 ## Conventions
 
 - Python 3.10+ syntax is in use (`str | None` unions). Standard library only in
-  the UI; `gi` only in the tracker.
+  the UI; `gi` only in `tracker/desktop.py`. Keep it that way — everything else
+  stays importable on a machine with no GNOME session.
+- Front-end is plain ES modules loaded over `http://`, so there is no bundler
+  and no transpiler. Import with explicit `./name.js` paths.
 - Tunables are module-level constants near the top of each file, not literals
   buried in functions.
 - Diagnostics go to stderr; the tracker also prints each logged entry to stdout
@@ -88,10 +105,11 @@ and let the user decide.
 
 ## Log format is a compatibility surface
 
-`parse_log` accepts three entry shapes: current dated multi-line blocks, legacy
-time-only blocks, and legacy single-line `FOCUS_END` lines. Users have existing
-logs. If you change what the tracker writes, the parser must keep reading the
-old shapes.
+`logformat.parse_log` accepts three entry shapes: current dated multi-line
+blocks, legacy time-only blocks, and legacy single-line `FOCUS_END` lines. Users
+have existing logs. If you change what `render_entry` writes, the parser must
+keep reading the old shapes — they sit in the same module so the pair is hard to
+break by accident.
 
 ## Verifying changes
 
@@ -102,9 +120,27 @@ There is no test suite. Exercise changes against a real log:
 systemctl --user restart window-tracker.service
 journalctl --user -u window-tracker.service -f
 
-# UI — the HTML is baked into the process, so restart it, then hard-refresh
+# UI — HTML/CSS/JS come off disk, so a browser refresh is enough.
+# Only Python changes need the server restarted:
 pkill -f window-tracker-ui.py
 ./window-tracker-ui-launch.sh
+```
+
+When touching `logformat.py`, diff the new parser against the committed one over
+a real log before committing — same entry count *and* identical contents:
+
+```bash
+git show HEAD:windowtracker/logformat.py > /tmp/old_logformat.py
+python3 -c "
+import importlib.util, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location('old', '/tmp/old_logformat.py')
+old = importlib.util.module_from_spec(spec); spec.loader.exec_module(old)
+from windowtracker import logformat as new
+log = Path.home() / '.local/share/window-tracker/focus.log'
+assert old.parse_log(log) == new.parse_log(log), 'parser output changed'
+print('identical')
+"
 ```
 
 Never commit or paste the contents of `focus.log` — it is personal activity

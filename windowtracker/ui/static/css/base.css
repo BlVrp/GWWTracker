@@ -1,0 +1,28 @@
+:root {
+  --bg: #0f1115;
+  --panel: #181a20;
+  --border: #25282f;
+  --fg: #e6e8eb;
+  --muted: #8a8f99;
+  --accent: #6ea1ff;
+  --afk-a: #3a3d44;
+  --afk-b: #2a2d33;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+}
+main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 420px 1fr;
+  overflow: hidden;
+  min-height: 0;
+}
+.empty { color: var(--muted); padding: 12px 0; font-size: 12px; }

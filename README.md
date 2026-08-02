@@ -119,11 +119,22 @@ it's already in `.gitignore`.
 
 ## How it works
 
-- `window-tracker.py` polls once per second. It asks AT-SPI for the active
-  window and Mutter's `IdleMonitor` for idle time, then appends a block to the
-  log whenever focus changes or you cross the AFK threshold.
-- `window-tracker-ui.py` is a zero-dependency `http.server` that parses the log,
-  aggregates per day, and serves a single self-contained HTML page.
+- The **tracker** polls once per second. It asks AT-SPI for the active window
+  and Mutter's `IdleMonitor` for idle time, then appends a block to the log
+  whenever focus changes or you cross the AFK threshold.
+- The **dashboard** is a zero-dependency `http.server` that parses the log,
+  aggregates per day, and serves a small static page plus a JSON API.
+
+`window-tracker.py` and `window-tracker-ui.py` are one-line entry points; the
+code lives in the `windowtracker/` package:
+
+```
+windowtracker/
+  logformat.py    the log format — written by the tracker, read by the dashboard
+  tracker/        desktop.py (AT-SPI + Mutter), daemon.py (focus/AFK accounting)
+  ui/             server.py, aggregate.py, config.py, assets.py
+    static/       index.html, css/, js/ — the dashboard, served off disk
+```
 
 ### Note on AFK accounting
 
@@ -135,7 +146,7 @@ to change it.
 
 ## Configuration
 
-Edit the constants near the top of `window-tracker.py`:
+Edit the constants near the top of `windowtracker/tracker/daemon.py`:
 
 | Constant                  | Default | Meaning                                    |
 | ------------------------- | ------- | ------------------------------------------ |
@@ -195,24 +206,27 @@ After `install.sh`, both the systemd service and the desktop launcher point at
 your clone, so this folder is the single source of truth — edit in place and
 reload the relevant piece to see your change:
 
-**Tracker** (`window-tracker.py`) — restart the service and watch its log:
+**Tracker** (`windowtracker/tracker/`) — restart the service and watch its log:
 
 ```bash
 systemctl --user restart window-tracker.service
 journalctl --user -u window-tracker.service -f
 ```
 
-**UI** (`window-tracker-ui.py`) — the dashboard HTML/CSS/JS is baked into the
-running Python process, so a browser refresh alone won't pick up changes. Stop
-the server, relaunch, then hard-refresh the page (Ctrl+Shift+R):
+**Dashboard front-end** (`windowtracker/ui/static/`) — HTML, CSS and JS are
+served straight off disk, so a browser refresh picks up your edit. No restart.
+
+**Dashboard back-end** (`windowtracker/ui/*.py`) — Python is loaded once, so
+restart the server:
 
 ```bash
 pkill -f window-tracker-ui.py
 ./window-tracker-ui-launch.sh
 ```
 
-Both files are self-contained standard-library Python — there's no build step,
-bundler, or virtualenv to manage.
+There's no build step, bundler, or virtualenv to manage: the back-end is
+standard-library Python and the front-end is plain ES modules the browser loads
+directly.
 
 ## Roadmap
 

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Window Tracker</title>
+<link rel="icon" type="image/png" href="/logo.png">
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/header.css">
+<link rel="stylesheet" href="/css/timeline.css">
+<link rel="stylesheet" href="/css/sidebar.css">
+</head>
+<body>
+<header>
+  <img class="logo" src="/logo.png" alt="">
+  <h1>Window Tracker</h1>
+  <div class="date-nav">
+    <button id="prev" title="Previous day">‹</button>
+    <input type="date" id="date">
+    <button id="next" title="Next day">›</button>
+    <button id="latest">Latest</button>
+  </div>
+  <div class="zoom-nav">
+    <button id="zoom-out" title="Zoom out (Ctrl+−)">−</button>
+    <button id="zoom-reset" title="Reset zoom">1×</button>
+    <button id="zoom-in" title="Zoom in (Ctrl++)">+</button>
+  </div>
+  <div class="stats">
+    <div>Active <strong id="stat-active">—</strong></div>
+    <div>AFK <strong id="stat-afk">—</strong></div>
+    <div>Tracked <strong id="stat-tracked">—</strong></div>
+  </div>
+</header>
+<main>
+  <div class="side-panel">
+    <div class="section">
+      <h2>Top Apps</h2>
+      <div id="top-apps"></div>
+    </div>
+    <div class="section">
+      <h2>Top Windows</h2>
+      <div id="top-windows"></div>
+    </div>
+  </div>
+  <div class="timeline-panel">
+    <div class="timeline" id="timeline"></div>
+  </div>
+</main>
+<div id="popup" class="popup" style="display:none"></div>
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
