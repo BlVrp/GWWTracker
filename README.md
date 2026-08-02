@@ -21,7 +21,8 @@ for, nothing to keep running in the background but one small process.
 
 It started as a personal convenience utility. Over time I figured it might be
 useful to other people in the same spot, so here's the public repo. I'll keep
-improving it — mostly for my own use, and partly for the fun of it.
+improving it — mostly for my own use, and partly for the fun of it. See
+[ROADMAP.md](ROADMAP.md) for where it's headed.
 
 To be clear, the tools above are mature, well-supported, and far more capable
 than this little utility — if your setup works with them, or you want features
@@ -212,6 +213,12 @@ pkill -f window-tracker-ui.py
 
 Both files are self-contained standard-library Python — there's no build step,
 bundler, or virtualenv to manage.
+
+## Roadmap
+
+Planned work, ideas under consideration, and deliberate non-goals live in
+[ROADMAP.md](ROADMAP.md). No dates — it's a statement of direction, not a
+release schedule.
 
 ## License
 

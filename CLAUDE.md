@@ -76,6 +76,16 @@ add desktop entry setup
 Not `fixed …`, `fixes …`, `fixing …`, or `changes to window-tracker-ui.py`.
 Add a body only when the *why* isn't obvious from the subject.
 
+## Plans live in ROADMAP.md
+
+[ROADMAP.md](ROADMAP.md) is the public statement of direction: **Now / Next /
+Considering / Not planned**, no dates. Working notes and open questions stay in
+the gitignored `.notes/` — don't promote them into the roadmap unasked.
+
+When a change ships something the roadmap lists, move or delete that item in the
+same commit. Don't add items to Now/Next on your own initiative; propose them
+and let the user decide.
+
 ## Log format is a compatibility surface
 
 `parse_log` accepts three entry shapes: current dated multi-line blocks, legacy
