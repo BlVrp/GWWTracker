@@ -55,7 +55,7 @@
   border-radius: 5px;
   padding: 8px 12px;
   max-width: 420px;
-  box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+  box-shadow: 0 6px 20px var(--shadow);
   pointer-events: none;
   z-index: 100;
   font-size: 12px;

@@ -1,7 +1,8 @@
 import { fetchConfig, fetchDates, fetchDay, saveConfig } from './api.js';
 import { buildBars } from './bars.js';
-import { DASHBOARD_DEFAULTS, ZOOM_MAX, ZOOM_MIN } from './config.js';
+import { DASHBOARD_DEFAULTS, MODES, ZOOM_MAX, ZOOM_MIN } from './config.js';
 import { $, el } from './dom.js';
+import { applyMode } from './mode.js';
 import {
   PRESETS, SCHEMES, TEXT_FLIP_L, THEME_DEFAULTS, appTone, baseHue, setTheme, toneCss,
 } from './palette.js';
@@ -40,6 +41,8 @@ const FIELDS = [
   { block: 'theme', key: 'seed', type: 'seed', label: 'Seed',
     hint: 'Re-deals which app gets which slot. The fastest fix when the two apps you use most happen to clash.' },
 
+  { block: 'dashboard', key: 'mode', type: 'select', label: 'Appearance', options: MODES,
+    hint: 'Auto follows your desktop’s light/dark preference and switches with it.' },
   { block: 'dashboard', key: 'refreshSeconds', type: 'range', label: 'Auto-refresh', min: 0, max: 600, step: 10,
     format: v => (v === 0 ? 'off' : v + 's'),
     hint: 'How often the dashboard reloads the day and these settings.' },
@@ -72,6 +75,8 @@ function markDirty() {
 
 function change(field, value) {
   values[field.block][field.key] = value;
+  // Repaint this page too, so the choice is visible before it's even saved.
+  if (field.key === 'mode') applyMode(value, renderPreview);
   renderPreview();
   markDirty();
 }
@@ -255,6 +260,7 @@ async function save() {
     adopt({});
   }
   saved = snapshot();
+  applyMode(values.dashboard.mode, renderPreview);
   await loadSampleApps();
   buildFields();
   renderPreview();
@@ -262,6 +268,7 @@ async function save() {
   $('save').onclick = save;
   $('reset').onclick = () => {
     adopt({});
+    applyMode(values.dashboard.mode, renderPreview);
     buildFields();
     renderPreview();
     markDirty();

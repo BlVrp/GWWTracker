@@ -18,7 +18,6 @@ header .logo { height: 22px; width: 22px; border-radius: 5px; display: block; ma
   border-radius: 4px;
   font: inherit;
   cursor: pointer;
-  color-scheme: dark;
 }
 .date-nav button:hover, .zoom-nav button:hover { background: var(--border); }
 .date-nav button:disabled { opacity: 0.4; cursor: not-allowed; }

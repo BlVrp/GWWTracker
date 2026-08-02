@@ -127,8 +127,18 @@ export function appTone(name) {
   };
 }
 
+let surface = 'dark';
+
+/** Tell the palette which background its translucent fills land on. */
+export const setSurface = value => { surface = value === 'light' ? 'light' : 'dark'; };
+
 export function toneCss(tone, alpha = 1) {
-  const l = alpha < 1 ? tone.l + TINT_LIFT : tone.l;
+  // A fill drawn at low alpha takes most of its lightness from whatever it sits
+  // on, so the correction has to point away from that surface: lift the tone on
+  // a dark page, push it down on a light one. Lifting on both would leave the
+  // light theme's bars a barely-there wash.
+  const lift = surface === 'light' ? -TINT_LIFT : TINT_LIFT;
+  const l = alpha < 1 ? tone.l + lift : tone.l;
   if (!OKLCH) {
     // Pre-2023 browsers: hue means something different in hsl, so this drifts
     // from the configured base. Still better than unpainted blocks.

@@ -79,7 +79,15 @@ examples).
   the UI; `gi` only in `tracker/desktop.py`. Keep it that way — everything else
   stays importable on a machine with no GNOME session.
 - Front-end is plain ES modules loaded over `http://`, so there is no bundler
-  and no transpiler. Import with explicit `./name.js` paths.
+  and no transpiler. Import with explicit `./name.js` paths. The one exception
+  is `js/preflight.js`, a classic blocking script that has to run before first
+  paint — see its header comment before changing how it loads.
+- Colours come from the custom properties in `css/base.css`; dark is the base
+  and `:root[data-theme="light"]` overrides it. Never hardcode a colour outside
+  that file unless it is relative to a *block's own* fill rather than the page
+  (the white `.entry` label and its dark border are the legitimate cases).
+  Anything drawn at low alpha also has to tell `palette.js` which surface it
+  lands on via `setSurface`, because the tint correction changes sign.
 - Tunables are module-level constants near the top of each file, not literals
   buried in functions.
 - Diagnostics go to stderr; the tracker also prints each logged entry to stdout

@@ -3,6 +3,7 @@ import { buildBars } from './bars.js';
 import { getDashboard, setDashboard } from './config.js';
 import { $ } from './dom.js';
 import { fmtDuration } from './format.js';
+import { applyMode } from './mode.js';
 import { setTheme } from './palette.js';
 import { buildTimeline, resetZoom, setDefaultZoom, zoomBy } from './timeline.js';
 
@@ -26,6 +27,9 @@ async function loadConfig() {
   } catch (err) {
     console.warn('settings fetch failed, keeping defaults:', err);
   }
+  // Bar tints are baked into inline styles, so a desktop-driven swap has to
+  // redraw the day rather than just repoint the CSS variables.
+  applyMode(getDashboard().mode, () => currentDate && loadDay(currentDate));
   applyRefreshInterval();
 }
 

@@ -1,4 +1,8 @@
+/* Dark is the base. The light overrides are selected by data-theme, which
+   js/preflight.js stamps on <html> before first paint — see that file for why
+   the resolution happens there and not here in a media query. */
 :root {
+  color-scheme: dark;
   --bg: #0f1115;
   --panel: #181a20;
   --border: #25282f;
@@ -7,6 +11,23 @@
   --accent: #6ea1ff;
   --afk-a: #3a3d44;
   --afk-b: #2a2d33;
+  --shadow: rgba(0, 0, 0, 0.5);
+  --danger: #ff8a8a;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --border: #dcdfe5;
+  --fg: #1b1e24;
+  --muted: #666d78;
+  /* Darker than the dark theme's accent, which is a tint built for contrast
+     against near-black and washes out entirely on white. */
+  --accent: #2563eb;
+  --afk-a: #dfe3e9;
+  --afk-b: #eef0f3;
+  --shadow: rgba(15, 23, 42, 0.16);
+  --danger: #c02626;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; }

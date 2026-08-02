@@ -39,7 +39,8 @@ GNOME/Wayland-native focus tracking and nothing more.
 - **AFK detection** — uses GNOME's Mutter idle monitor; after 3 minutes of no
   input you're marked Away From Keyboard.
 - **Local web UI** — a vertical, zoomable timeline plus "Top Apps" / "Top
-  Windows" breakdowns, served from `127.0.0.1` only.
+  Windows" breakdowns, served from `127.0.0.1` only. Light and dark themes,
+  following your desktop unless you pick one.
 - **Settings page** — a gear icon opens a settings page with a live preview
   against your own apps. App colours are still derived from the app name, but
   you choose the colour space they come from: a base colour, a harmony scheme,
@@ -221,6 +222,7 @@ The `dashboard` block holds the rest:
 
 | Key              | Default | Meaning                                                        |
 | ---------------- | ------- | -------------------------------------------------------------- |
+| `mode`           | `auto`  | `auto`, `light` or `dark`. Auto follows your desktop.           |
 | `refreshSeconds` | `60`    | How often the page reloads the day. `0` turns auto-refresh off. |
 | `zoom`           | `3`     | Timeline pixels per minute on open; what `1×` returns to.       |
 | `topApps`        | `15`    | Rows in the Top Apps list.                                      |

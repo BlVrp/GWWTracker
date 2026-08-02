@@ -6,7 +6,11 @@
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 30;
 
+// 'auto' follows the desktop's prefers-color-scheme; see mode.js.
+export const MODES = ['auto', 'dark', 'light'];
+
 export const DASHBOARD_DEFAULTS = {
+  mode: 'auto',
   refreshSeconds: 60,
   zoom: 3,
   topApps: 15,
@@ -18,6 +22,7 @@ export function normalizeDashboard(raw) {
   const num = (v, fb, lo, hi) =>
     typeof v === 'number' && isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fb;
   return {
+    mode: MODES.includes(src.mode) ? src.mode : DASHBOARD_DEFAULTS.mode,
     // 0 is meaningful here: it turns auto-refresh off rather than falling back.
     refreshSeconds: Math.round(num(src.refreshSeconds, DASHBOARD_DEFAULTS.refreshSeconds, 0, 3600)),
     zoom: num(src.zoom, DASHBOARD_DEFAULTS.zoom, ZOOM_MIN, ZOOM_MAX),
