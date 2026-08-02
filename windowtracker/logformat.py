@@ -184,7 +184,13 @@ def parse_log(path: Path):
                 and block[4].startswith("End:")
                 and block[5].startswith("Duration:")
             )
-            if valid and current_date is not None:
+            # A dated block carries its own date and needs no running cursor.
+            # Requiring one here meant a log made only of current-format blocks
+            # — i.e. every log started after dates were added — parsed as empty,
+            # because current_date was only ever set from inside this branch.
+            # Time-only blocks still need the cursor and are still skipped
+            # without it; there is nothing to date them against.
+            if valid and (current_date is not None or DATETIME_RE.match(head)):
                 try:
                     d0, start_sec = parse_clock(block[0])
                     status = block[1].split(":", 1)[1].strip()
