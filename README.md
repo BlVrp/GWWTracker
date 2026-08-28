@@ -143,6 +143,21 @@ windowtracker/
     static/       index.html, css/, js/ — the dashboard, served off disk
 ```
 
+### Apps AT-SPI can't see
+
+Focus detection goes through AT-SPI, and not every app answers. Telegram
+Desktop, for one, registers on the accessibility bus but publishes no windows
+at all; a native Wayland client also has no X11 window property to fall back
+on. Time spent in such an app is logged as **`Unknown`**, with the window title
+`(no accessible window)`.
+
+It used to be dropped instead, which left a blank stretch on the timeline that
+looked exactly like the tracker having been stopped, and quietly shortened the
+day's totals. A named block is not the same as knowing which app it was, but it
+is visible, it adds up, and it tells you how much of your day is unaccounted
+for. Where the app is known but its title isn't, the entry keeps the real app
+name and shows `(no title)`.
+
 ### Note on AFK accounting
 
 The 3-minute idle grace period is credited to the **active** window, not to AFK

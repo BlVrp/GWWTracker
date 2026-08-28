@@ -18,7 +18,12 @@ _Being worked on._
 
 _Intended, in roughly this order._
 
-- _(to fill in)_
+- **A GNOME Shell extension for focus detection** — AT-SPI can't see every app
+  (Telegram Desktop publishes no accessible windows at all, so its time is
+  logged as `Unknown`), and XWayland clients are often attributed to
+  `mutter-x11-frames` rather than to themselves. Reading
+  `global.display.focus_window` from a small extension and exposing it over
+  D-Bus fixes both, with AT-SPI kept as the fallback.
 
 ## Considering
 

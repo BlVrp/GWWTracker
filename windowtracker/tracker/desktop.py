@@ -40,8 +40,22 @@ class Desktop:
             return 0
 
     def focused_window(self) -> tuple[str | None, str | None]:
-        """Get the currently focused window name and application."""
+        """Get the currently focused window name and application.
+
+        (None, None) means nothing here could be identified — not that nothing
+        is focused. An app is invisible to this walk if it publishes no
+        accessible windows at all, which is how Telegram Desktop appears: it
+        registers on the bus, reports a child count of zero, and its time would
+        otherwise vanish. The daemon decides what to do with that.
+
+        A named window always wins over an unnamed one, even in a later app:
+        Chrome keeps several unnamed frames alongside the real one, and
+        returning the first unnamed match would throw away a title that was
+        there for the asking. An unnamed window is still worth returning last —
+        the app name alone is enough to account for the time.
+        """
         desktop = Atspi.get_desktop(0)
+        unnamed = None
 
         for i in range(desktop.get_child_count()):
             app = desktop.get_child_at_index(i)
@@ -57,11 +71,14 @@ class Desktop:
 
                 try:
                     states = win.get_state_set()
-                    if states and states.contains(Atspi.StateType.ACTIVE):
-                        win_name = win.get_name()
-                        if win_name:  # Skip windows without names
-                            return win_name, app_name
+                    if not (states and states.contains(Atspi.StateType.ACTIVE)):
+                        continue
+                    win_name = win.get_name()
+                    if win_name:
+                        return win_name, app_name
+                    if unnamed is None:
+                        unnamed = ("", app_name)
                 except Exception:
                     continue
 
-        return None, None
+        return unnamed if unnamed else (None, None)

@@ -19,6 +19,15 @@ POLL_INTERVAL_SEC = 1  # How often to check for changes
 MIN_FOCUS_DURATION_SEC = 2  # Minimum duration to log (ignore rapid changes)
 LOG_FILE = DEFAULT_LOG
 
+# What focus that couldn't be identified is logged as. Time under an app AT-SPI
+# can't see used to be dropped on the floor: the entry was never written, the
+# day's totals were short by that much, and the dashboard drew empty space that
+# read as "nothing happened here" — indistinguishable from the tracker being
+# stopped. Logging it under a name instead keeps the day adding up and makes
+# how much is unattributed something you can actually see.
+UNKNOWN_APP = "Unknown"
+UNKNOWN_WINDOW = "(no accessible window)"
+
 
 class WindowTracker:
     def __init__(self):
@@ -53,6 +62,15 @@ class WindowTracker:
         with open(LOG_FILE, 'a') as f:
             f.write(entry + '\n')
 
+    def _read_focus(self) -> tuple[str, str]:
+        """The focused window and app, with what can't be identified named."""
+        window, app = self.desktop.focused_window()
+        if app is None:
+            return UNKNOWN_WINDOW, UNKNOWN_APP
+        # An app with no reachable title still gets logged under its own name;
+        # the dashboard shows an empty title as "(no title)".
+        return window or "", app
+
     def _log_focus_end(self, force: bool = False, end_time: datetime | None = None):
         """Log when current window loses focus.
 
@@ -60,7 +78,7 @@ class WindowTracker:
         when going AFK, the active period really ended when input stopped, not
         when the idle threshold fired).
         """
-        if self.current_window and self.focus_start_time:
+        if self.current_app and self.focus_start_time:
             if end_time is None:
                 end_time = datetime.now()
             duration = (end_time - self.focus_start_time).total_seconds()
@@ -112,7 +130,7 @@ class WindowTracker:
 
     def _check_focus_change(self):
         """Check for window focus changes."""
-        window, app = self.desktop.focused_window()
+        window, app = self._read_focus()
 
         if window != self.current_window or app != self.current_app:
             # Focus changed - log the previous window
@@ -131,7 +149,7 @@ class WindowTracker:
         print("Press Ctrl+C to stop\n")
 
         # Initialize with current window
-        self.current_window, self.current_app = self.desktop.focused_window()
+        self.current_window, self.current_app = self._read_focus()
         self.focus_start_time = datetime.now()
 
         while self.running:
