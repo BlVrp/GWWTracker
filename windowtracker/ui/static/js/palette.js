@@ -4,9 +4,11 @@
 // fans out (scheme, spread), how vivid it is (preset), how finely it's divided
 // (steps, shades), and how names map onto it (seed).
 
+import { normalizeHex } from './hex.js';
+
 const SHADE_STEP = 0.05;  // oklch lightness between shades of one hue family
 const TINT_LIFT = 0.10;   // bar fills are drawn at low alpha; lift them to compensate
-export const TEXT_FLIP_L = 0.54; // above this lightness a block takes dark label text
+const TEXT_FLIP_L = 0.54; // above this lightness a block takes dark label text
 
 // Hue offsets from the base, in degrees. Each entry is one family an app can
 // land in; 'rainbow' reproduces the original full-circle behaviour.
@@ -45,17 +47,16 @@ export const PRESETS = {
 // failure a palette can't argue its way out of.
 export const THEME_DEFAULTS = {
   base: '#6ea1ff', scheme: 'rainbow', preset: 'vivid',
-  spread: 30, steps: 16, shades: 4, seed: 323,
+  spread: 30, steps: 16, shades: 4, seed: 323, barAlpha: 0.18,
 };
 
 const OKLCH = !!(window.CSS && window.CSS.supports('color', 'oklch(0.5 0.1 200)'));
 
-export function baseHue(hex) {
-  const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(hex).trim());
-  if (!m) return null;
-  const s = m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1];
+function baseHue(hex) {
+  const s = normalizeHex(hex);
+  if (s === null) return null;
   const lin = i => {
-    const v = parseInt(s.slice(i * 2, i * 2 + 2), 16) / 255;
+    const v = parseInt(s.slice(1 + i * 2, 3 + i * 2), 16) / 255;
     return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
   };
   const r = lin(0), g = lin(1), b = lin(2);
@@ -88,6 +89,7 @@ export function normalizeTheme(raw) {
     steps: Math.round(num(src.steps, THEME_DEFAULTS.steps, 1, 24)),
     shades: Math.round(num(src.shades, THEME_DEFAULTS.shades, 1, 6)),
     seed: num(src.seed, 0, -1e9, 1e9),
+    barAlpha: num(src.barAlpha, THEME_DEFAULTS.barAlpha, 0.02, 1),
   };
 }
 
@@ -95,6 +97,8 @@ let theme = normalizeTheme(THEME_DEFAULTS);
 
 /** Swap in a raw config block; every value is validated on the way through. */
 export const setTheme = raw => { theme = normalizeTheme(raw); };
+
+export const getTheme = () => theme;
 
 function hash32(s) {
   let h = 0;
@@ -148,3 +152,16 @@ export function toneCss(tone, alpha = 1) {
 }
 
 export const appColor = (name, alpha = 1) => toneCss(appTone(name), alpha);
+
+/**
+ * Fill a solid block with an app's colour and pick a label that survives it.
+ *
+ * The two label colours are the one legitimate place a colour is hardcoded
+ * outside base.css: they are relative to the block's own fill rather than to
+ * the page, so they stay put when the interface colours change underneath.
+ */
+export function paintBlock(node, name) {
+  const tone = appTone(name);
+  node.style.background = toneCss(tone);
+  node.style.color = tone.l > TEXT_FLIP_L ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.95)';
+}

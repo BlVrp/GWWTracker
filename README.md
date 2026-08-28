@@ -44,7 +44,11 @@ GNOME/Wayland-native focus tracking and nothing more.
 - **Settings page** — a gear icon opens a settings page with a live preview
   against your own apps. App colours are still derived from the app name, but
   you choose the colour space they come from: a base colour, a harmony scheme,
-  and how vivid it all is. See [The settings page](#the-settings-page).
+  and how vivid it all is. The interface's own colours are yours too —
+  background, text, lines, accent, AFK hatch, the controls down to the slider
+  knob and its groove, and the scrollbars down to their arrows — with a separate
+  set for light and dark, and a one-click revert on any single one of them.
+  See [The settings page](#the-settings-page).
 - **Runs as a user service** — starts on login, restarts on failure, no root
   required.
 
@@ -166,6 +170,11 @@ in the top-right corner. The palette section previews against your own most
 recent day, so you can see what a change does before saving it. Saved settings
 reach an already-open dashboard on its next auto-refresh.
 
+Any setting you've moved off its default grows a `↺` button at the end of its
+row, which puts back that one value — the header's "Reset to defaults" is the
+same thing for everything at once. For a colour, "its default" means the default
+for the light/dark set you're currently editing.
+
 Settings are stored in `~/.config/window-tracker/ui.json` (or wherever
 `--config` points), which you can equally well edit by hand:
 
@@ -176,6 +185,9 @@ Settings are stored in `~/.config/window-tracker/ui.json` (or wherever
     "scheme": "analogous",
     "preset": "vivid",
     "seed": 323
+  },
+  "colors": {
+    "dark": { "bg": "#101820", "accent": "#ffcc00" }
   },
   "dashboard": {
     "refreshSeconds": 60,
@@ -203,6 +215,7 @@ colours; you describe the space they're drawn from.
 | `steps`  | `16`        | Distinct hues per family.                                                 |
 | `shades` | `4`         | Lightness levels, so apps sharing a hue still differ.                     |
 | `seed`   | `323`       | Reshuffles which app gets which slot. Nothing else changes.               |
+| `barAlpha` | `0.18`    | How solidly the Top Apps bars are filled. The left edge stays full.       |
 
 Schemes, from tightest to widest: `monochrome`, `analogous`,
 `complementary`, `split-complementary`, `triadic`, `tetradic`, `rainbow`.
@@ -215,6 +228,67 @@ deliberate, but there are only so many distinguishable blues, so two apps will
 eventually share one. Raising `steps`/`shades` buys room; changing `seed`
 re-deals the whole assignment, which is usually the faster fix when it's
 specifically the two apps you use most that clash.
+
+### Interface colours
+
+The `colors` block holds the page's own colours, as opposed to the apps'. Light
+and dark carry separate sets, because a colour that reads well on near-black
+rarely does on white:
+
+```json
+{
+  "colors": {
+    "dark":  { "bg": "#101820", "accent": "#ffcc00" },
+    "light": { "bg": "#fdf6e3", "fg": "#586e75" }
+  }
+}
+```
+
+| Key       | Meaning                                                             |
+| --------- | ------------------------------------------------------------------- |
+| `bg`      | The page behind everything, and the timeline's backdrop.             |
+| `panel`   | Header bar, hover cards, and the settings preview column.            |
+| `border`  | Panel edges, control outlines, the timeline's hour rules.            |
+| `fg`      | Primary text.                                                        |
+| `muted`   | Hints, durations, hour labels — anything secondary.                  |
+| `accent`  | Checkboxes, the outline on a hovered block, the Save button.         |
+| `afkA`    | One half of the diagonal hatch on AFK blocks.                        |
+| `afkB`    | The other half. Set both the same for a flat AFK block.              |
+| `danger`  | Save failures and invalid input.                                     |
+
+And the controls, which are their own five rather than shades of the above:
+
+| Key            | Meaning                                                            |
+| -------------- | ------------------------------------------------------------------ |
+| `controlBg`    | Behind buttons, text fields and the date box.                       |
+| `controlFg`    | Their text, and every arrow drawn from it: the dashboard's `‹ ›` and `− +`, a select's caret, the seed spinner. |
+| `sliderKnob`   | The handle you drag.                                                |
+| `sliderTrack`  | The groove behind the knob — how far along the slider is.           |
+| `sliderGroove` | The rest of the groove, ahead of the knob.                          |
+
+And the scrollbars, which the dashboard draws itself rather than leaving to the
+browser — so all three parts are yours:
+
+| Key           | Meaning                                              |
+| ------------- | ---------------------------------------------------- |
+| `scrollKnob`  | The handle that rides in the bar.                     |
+| `scrollTrack` | The channel behind it, and behind the arrows.         |
+| `scrollArrow` | The triangles at each end.                            |
+
+The one thing that stays out of reach is the calendar icon inside the date box:
+Chrome draws it as an image of its own, and only `color-scheme` moves it.
+Firefox takes the knob and the track but has no way to colour scrollbar arrows.
+
+Every key is optional, per mode: leave one out and it keeps the built-in value,
+so `{"dark": {"accent": "#ffcc00"}}` recolours exactly one thing. Values are hex
+(`#rgb` or `#rrggbb`); anything else is ignored, with a warning in the browser
+console, and that one colour falls back to the default.
+
+The settings page edits whichever set the page is currently wearing — the
+Dark/Light switch above the fields repaints the page so you're always looking at
+what you're editing. Labels on timeline blocks are the one exception to all of
+this: they stay black or white, chosen against the block's own fill, because
+that's the only thing that keeps them readable.
 
 ### Dashboard behaviour
 

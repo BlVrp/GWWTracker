@@ -1,3 +1,4 @@
+import { paintColors } from './colors.js';
 import { setSurface } from './palette.js';
 
 const media = window.matchMedia('(prefers-color-scheme: light)');
@@ -22,6 +23,8 @@ export function applyMode(mode, onSystemChange) {
     const resolved = mode === 'auto' ? (media.matches ? 'light' : 'dark') : mode;
     document.documentElement.dataset.theme = resolved;
     setSurface(resolved);
+    // The interface colours are per mode too, so they swap with the stylesheet.
+    paintColors(resolved);
     return resolved;
   };
   if (mode === 'auto') {

@@ -7,8 +7,10 @@
 <script src="/js/preflight.js"></script>
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/header.css">
-<!-- The preview reuses the dashboard's own bar rows, so it needs their CSS. -->
+<!-- The preview reuses the dashboard's own bar rows and timeline blocks, so it
+     needs their CSS: what it shows is drawn by the rules the dashboard uses. -->
 <link rel="stylesheet" href="/css/sidebar.css">
+<link rel="stylesheet" href="/css/timeline.css">
 <link rel="stylesheet" href="/css/settings.css">
 </head>
 <body>
@@ -34,6 +36,16 @@
       <div id="fields-theme"></div>
     </section>
     <section class="section">
+      <h2>Interface</h2>
+      <p class="lede">
+        The page's own colours. Light and dark keep separate sets — the page
+        wears whichever one you're editing, so switching here also repaints it
+        until you reload.
+      </p>
+      <div class="mode-switch" id="color-mode" role="group" aria-label="Colour set"></div>
+      <div id="fields-colors"></div>
+    </section>
+    <section class="section">
       <h2>Dashboard</h2>
       <div id="fields-dashboard"></div>
     </section>
@@ -42,6 +54,7 @@
     <h2>Preview</h2>
     <p class="lede" id="preview-source">Your most recent day's apps.</p>
     <div class="swatches" id="swatch-blocks"></div>
+    <div class="preview-timeline" id="preview-timeline"></div>
     <div id="swatch-bars"></div>
     <p class="lede footnote">
       Saved settings reach an open dashboard on its next auto-refresh.

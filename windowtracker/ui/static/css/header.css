@@ -11,8 +11,9 @@ header h1 { font-size: 14px; margin: 0; font-weight: 600; letter-spacing: 0.02em
 header .logo { height: 22px; width: 22px; border-radius: 5px; display: block; margin-right: -8px; }
 .date-nav, .zoom-nav { display: flex; align-items: center; gap: 6px; }
 .date-nav button, .date-nav input[type="date"], .zoom-nav button {
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--control-bg);
+  /* The ‹ › − + glyphs are text, so this is what colours the arrows. */
+  color: var(--control-fg);
   border: 1px solid var(--border);
   padding: 5px 10px;
   border-radius: 4px;

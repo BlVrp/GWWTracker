@@ -1,7 +1,7 @@
 import { ZOOM_MAX, ZOOM_MIN, DASHBOARD_DEFAULTS } from './config.js';
 import { $, el, escapeHtml } from './dom.js';
 import { fmtDuration, fmtTime } from './format.js';
-import { appTone, toneCss, TEXT_FLIP_L } from './palette.js';
+import { paintBlock } from './palette.js';
 
 let pxPerMin = DASHBOARD_DEFAULTS.zoom;   // 3 px/min is a 180px hour column
 let defaultPxPerMin = pxPerMin;           // what the 1× button returns to
@@ -70,13 +70,9 @@ export function buildTimeline(entries) {
       div.style.width = (100 / col.count) + '%';
       div.style.right = 'auto';
     }
-    if (e.status !== 'AFK') {
-      const tone = appTone(e.app || '?');
-      div.style.background = toneCss(tone);
-      // .entry's white label only holds up on the darker half of the range,
-      // which the lighter presets leave entirely.
-      if (tone.l > TEXT_FLIP_L) div.style.color = 'rgba(0,0,0,0.85)';
-    }
+    // .entry's own label colour only holds up on the darker half of the range,
+    // which the lighter presets leave entirely; paintBlock picks the readable one.
+    if (e.status !== 'AFK') paintBlock(div, e.app || '?');
     if (height > 12) {
       div.textContent = (e.status === 'AFK' ? '⏸ AFK' : (e.app || '?'))
         + (height > 22 ? '  •  ' + (e.window || '') : '');

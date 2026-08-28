@@ -36,11 +36,20 @@ The API is `/api/dates`, `/api/day?date=`, and `/api/settings` (GET reads
 `ui.json`, POST merges top-level blocks into it). **Python knows nothing about
 the settings themselves** — it moves JSON in and out and checks only that the
 document is an object of objects. Every default, bound and fallback lives in
-the page: [js/palette.js](windowtracker/ui/static/js/palette.js)
-(`THEME_DEFAULTS`, `normalizeTheme`) and
+the page, one module per block: `theme` in
+[js/palette.js](windowtracker/ui/static/js/palette.js) (`THEME_DEFAULTS`,
+`normalizeTheme`), `dashboard` in
 [js/config.js](windowtracker/ui/static/js/config.js) (`DASHBOARD_DEFAULTS`,
-`normalizeDashboard`). Adding a knob means touching those and the `FIELDS`
+`normalizeDashboard`), and `colors` in
+[js/colors.js](windowtracker/ui/static/js/colors.js) (`COLOR_VARS`,
+`normalizeColors`). Adding a knob means touching one of those and the `FIELDS`
 table in `js/settings.js` — never `ui/config.py`.
+
+The `colors` block is the one that nests: a full set per appearance mode, since
+light and dark need different values. Its defaults are the exception to
+"defaults live in JS" — they are read back out of the stylesheet
+(`colorDefaults`), so base.css stays the only place a default colour is
+written, and a property is set on `:root` only where the config overrides one.
 
 Supporting pieces: [install.sh](install.sh) renders the `.in` templates into a
 per-user systemd unit and a desktop entry that point back at this clone —
@@ -83,11 +92,24 @@ examples).
   is `js/preflight.js`, a classic blocking script that has to run before first
   paint — see its header comment before changing how it loads.
 - Colours come from the custom properties in `css/base.css`; dark is the base
-  and `:root[data-theme="light"]` overrides it. Never hardcode a colour outside
-  that file unless it is relative to a *block's own* fill rather than the page
-  (the white `.entry` label and its dark border are the legitimate cases).
+  and `:root[data-theme="light"]` overrides it, and the `colors` config block
+  overrides *that* with inline properties on `:root`. Never hardcode a colour
+  outside base.css unless it is relative to a *block's own* fill rather than the
+  page (`paintBlock`'s two label colours and the `.entry` border are the
+  legitimate cases) — a hardcoded page colour survives none of the three layers.
   Anything drawn at low alpha also has to tell `palette.js` which surface it
   lands on via `setSurface`, because the tint correction changes sign.
+- Range inputs are drawn by `css/settings.css` from scratch, not by
+  `accent-color`, so the knob, the filled track and the groove can be three
+  different colours. Chromium has no `::-moz-range-progress`, so the filled part
+  is a gradient stop at `--fill`, which `js/settings.js` sets from the value —
+  a new slider has to set it too or it renders empty.
+- Scrollbars are the same bargain in `css/base.css`: styling any one
+  `::-webkit-scrollbar` part opts the whole scrollbar out of the browser's
+  rendering, so the knob, the track *and* the arrow buttons all have to be drawn
+  there or they vanish. The arrows are `conic-gradient` wedges because `mask` is
+  ignored on those pseudo-elements and a data-URI SVG can't read a custom
+  property.
 - Tunables are module-level constants near the top of each file, not literals
   buried in functions.
 - Diagnostics go to stderr; the tracker also prints each logged entry to stdout

@@ -1,5 +1,6 @@
 import { fetchConfig, fetchDates, fetchDay } from './api.js';
 import { buildBars } from './bars.js';
+import { cachePaint, setColors } from './colors.js';
 import { getDashboard, setDashboard } from './config.js';
 import { $ } from './dom.js';
 import { fmtDuration } from './format.js';
@@ -23,6 +24,7 @@ async function loadConfig() {
   try {
     const cfg = await fetchConfig();
     setTheme(cfg.theme);
+    setColors(cfg.colors);
     setDashboard(cfg.dashboard);
   } catch (err) {
     console.warn('settings fetch failed, keeping defaults:', err);
@@ -30,6 +32,7 @@ async function loadConfig() {
   // Bar tints are baked into inline styles, so a desktop-driven swap has to
   // redraw the day rather than just repoint the CSS variables.
   applyMode(getDashboard().mode, () => currentDate && loadDay(currentDate));
+  cachePaint(getDashboard().mode);
   applyRefreshInterval();
 }
 

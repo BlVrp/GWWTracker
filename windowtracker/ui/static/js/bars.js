@@ -1,6 +1,6 @@
 import { $, el } from './dom.js';
 import { fmtDuration } from './format.js';
-import { appColor } from './palette.js';
+import { appColor, getTheme } from './palette.js';
 
 export function buildBars(containerId, items, getLabel, getColorKey) {
   const c = $(containerId);
@@ -16,7 +16,7 @@ export function buildBars(containerId, items, getLabel, getColorKey) {
     const bar = el('div', 'bar');
     bar.style.width = (item.seconds / max * 100) + '%';
     const key = getColorKey(item);
-    bar.style.background = appColor(key, 0.18);
+    bar.style.background = appColor(key, getTheme().barAlpha);
     bar.style.borderLeft = '2px solid ' + appColor(key);
     const lbl = el('div', 'label', getLabel(item));
     lbl.title = getLabel(item);

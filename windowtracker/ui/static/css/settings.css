@@ -5,11 +5,11 @@ header .back-link {
   border: 1px solid var(--border);
   border-radius: 4px;
 }
-header .back-link:hover { background: var(--bg); color: var(--fg); }
+header .back-link:hover { background: var(--control-bg); color: var(--control-fg); }
 header .actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 header .actions button {
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--control-bg);
+  color: var(--control-fg);
   border: 1px solid var(--border);
   padding: 5px 12px;
   border-radius: 4px;
@@ -18,7 +18,7 @@ header .actions button {
 }
 header .actions button:hover { background: var(--border); }
 header .actions button.primary { border-color: var(--accent); color: var(--accent); }
-header .actions button.primary:hover { background: var(--accent); color: var(--bg); }
+header .actions button.primary:hover { background: var(--accent); color: var(--control-bg); }
 .status { color: var(--muted); font-size: 12px; min-width: 90px; text-align: right; }
 .status.ok { color: var(--accent); }
 .status.err { color: var(--danger); }
@@ -47,9 +47,23 @@ main.settings {
 .lede { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 0 0 14px; max-width: 62ch; }
 .footnote { margin: 18px 0 0; font-style: italic; }
 
+.mode-switch { display: flex; gap: 6px; margin: 0 0 6px; }
+.mode-switch .seg {
+  background: var(--control-bg);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 4px 14px;
+  font: inherit;
+  cursor: pointer;
+  text-transform: capitalize;
+}
+.mode-switch .seg:hover { background: var(--border); color: var(--control-fg); }
+.mode-switch .seg.active { border-color: var(--accent); color: var(--accent); }
+
 .field {
   display: grid;
-  grid-template-columns: 150px minmax(0, 1fr) 78px;
+  grid-template-columns: 150px minmax(0, 1fr) 78px 24px;
   gap: 12px;
   align-items: center;
   padding: 9px 0;
@@ -69,12 +83,59 @@ main.settings {
   font-size: 12px;
   text-align: right;
 }
-.field input[type="range"] { width: 100%; accent-color: var(--accent); }
+/* Ranges are drawn from scratch. accent-color paints the knob and the filled
+   half of the track with one colour and leaves the groove to the browser, which
+   is exactly the three-way split the settings page needs to separate. */
+.field input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 16px;
+  background: transparent;  /* the track pseudo-elements paint instead */
+  cursor: pointer;
+}
+.field input[type="range"]::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 2px;
+  /* Chromium has no ::-moz-range-progress, so the filled half is a hard gradient
+     stop at --fill, which js/settings.js sets from the value. */
+  background: linear-gradient(to right,
+    var(--slider-track) 0 var(--fill, 0%), var(--slider-groove) var(--fill, 0%));
+}
+.field input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 13px;
+  height: 13px;
+  margin-top: -4.5px;  /* centres the knob on the 4px track */
+  border-radius: 50%;
+  background: var(--slider-knob);
+}
+.field input[type="range"]::-moz-range-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--slider-groove);
+}
+.field input[type="range"]::-moz-range-progress {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--slider-track);
+}
+.field input[type="range"]::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border: none;
+  border-radius: 50%;
+  background: var(--slider-knob);
+}
+/* The browser's own focus ring goes with appearance: none. */
+.field input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .field input[type="text"],
 .field input[type="number"],
 .field select {
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--control-bg);
+  /* Also the select's caret and the number spinners: both are drawn in the
+     control's own text colour. */
+  color: var(--control-fg);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 5px 8px;
@@ -85,7 +146,7 @@ main.settings {
 .field input.invalid { border-color: var(--danger); }
 .field input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
 .field input[type="color"] {
-  background: var(--bg);
+  background: var(--control-bg);
   border: 1px solid var(--border);
   border-radius: 4px;
   width: 42px;
@@ -97,8 +158,8 @@ main.settings {
 .control-row input[type="text"] { max-width: 130px; }
 .control-row input[type="number"] { max-width: 110px; }
 .control-row button {
-  background: var(--bg);
-  color: var(--fg);
+  background: var(--control-bg);
+  color: var(--control-fg);
   border: 1px solid var(--border);
   border-radius: 4px;
   padding: 5px 10px;
@@ -107,6 +168,29 @@ main.settings {
   white-space: nowrap;
 }
 .control-row button:hover { background: var(--border); }
+
+/* Per-field revert. Hidden rather than removed when the field is already at its
+   default, so the rows don't shift as values change. */
+.revert {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1;
+  padding: 2px 4px;
+  cursor: pointer;
+  border-radius: 3px;
+}
+.revert:hover { color: var(--accent); background: var(--control-bg); }
+
+/* Sub-heading inside a block, for a run of related fields. */
+.fields h3 {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  font-weight: 600;
+  margin: 16px 0 2px;
+}
 
 .swatches { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 18px; }
 .swatch {
@@ -119,4 +203,17 @@ main.settings {
   white-space: nowrap;
   text-overflow: ellipsis;
   color: rgba(255,255,255,0.95);
+}
+
+/* Timeline blocks are absolutely positioned, so the sample needs a box of its
+   own to sit in. Everything else about them comes from timeline.css — the AFK
+   hatch has no other way to be previewed. */
+.preview-timeline {
+  position: relative;
+  height: 116px;
+  margin-bottom: 18px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg);
+  overflow: hidden;
 }

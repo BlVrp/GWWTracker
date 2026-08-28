@@ -13,6 +13,18 @@
   --afk-b: #2a2d33;
   --shadow: rgba(0, 0, 0, 0.5);
   --danger: #ff8a8a;
+  /* Controls. These repeat --bg/--fg/--accent's values rather than referring to
+     them, on purpose: each one is a knob of its own on the settings page, and a
+     var() here would make "the button background" mean "whatever the page
+     background is" even after someone set them apart. */
+  --control-bg: #0f1115;
+  --control-fg: #e6e8eb;
+  --slider-knob: #6ea1ff;
+  --slider-track: #6ea1ff;
+  --slider-groove: #25282f;
+  --scroll-knob: #4b515c;
+  --scroll-track: #14171c;
+  --scroll-arrow: #8a8f99;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -28,6 +40,14 @@
   --afk-b: #eef0f3;
   --shadow: rgba(15, 23, 42, 0.16);
   --danger: #c02626;
+  --control-bg: #f5f6f8;
+  --control-fg: #1b1e24;
+  --slider-knob: #2563eb;
+  --slider-track: #2563eb;
+  --slider-groove: #dcdfe5;
+  --scroll-knob: #c3c9d3;
+  --scroll-track: #eceef2;
+  --scroll-arrow: #666d78;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; height: 100%; }
@@ -47,3 +67,57 @@ main {
   min-height: 0;
 }
 .empty { color: var(--muted); padding: 12px 0; font-size: 12px; }
+
+/* Scrollbars. Styling any one ::-webkit-scrollbar part opts the whole scrollbar
+   out of the browser's own rendering, so every piece it used to draw — track,
+   knob, and the arrow buttons at each end — has to be drawn here or it
+   disappears. Firefox has no pseudo-elements for the buttons at all;
+   scrollbar-color is the most it can take, and it only applies where the
+   pseudo-elements below don't exist. */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-color: var(--scroll-knob) var(--scroll-track); }
+}
+::-webkit-scrollbar { width: 13px; height: 13px; background: var(--scroll-track); }
+::-webkit-scrollbar-corner { background: var(--scroll-track); }
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-knob);
+  border-radius: 7px;
+  /* Inset by a transparent border so the track stays visible either side. */
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+/* Each arrow is a 90-degree wedge of --scroll-arrow with its apex at the edge
+   the button points to. A gradient rather than a mask or an SVG: masks are
+   ignored on these pseudo-elements (the button just paints solid), and a data:
+   URI can't take a colour from a custom property. The background-color under it
+   is the track, so a browser that skips the wedge shows a plain button rather
+   than a solid block of arrow colour. */
+::-webkit-scrollbar-button {
+  background-color: var(--scroll-track);
+  background-repeat: no-repeat;
+  background-position: center;
+}
+::-webkit-scrollbar-button:vertical:decrement {
+  height: 13px;
+  background-image: conic-gradient(from 135deg at 50% 0,
+    var(--scroll-arrow) 0 90deg, transparent 0);
+  background-size: 12px 5px;
+}
+::-webkit-scrollbar-button:vertical:increment {
+  height: 13px;
+  background-image: conic-gradient(from -45deg at 50% 100%,
+    var(--scroll-arrow) 0 90deg, transparent 0);
+  background-size: 12px 5px;
+}
+::-webkit-scrollbar-button:horizontal:decrement {
+  width: 13px;
+  background-image: conic-gradient(from 45deg at 0 50%,
+    var(--scroll-arrow) 0 90deg, transparent 0);
+  background-size: 5px 12px;
+}
+::-webkit-scrollbar-button:horizontal:increment {
+  width: 13px;
+  background-image: conic-gradient(from 225deg at 100% 50%,
+    var(--scroll-arrow) 0 90deg, transparent 0);
+  background-size: 5px 12px;
+}
