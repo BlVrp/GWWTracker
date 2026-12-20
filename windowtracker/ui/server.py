@@ -2,8 +2,9 @@
 import argparse
 import json
 import sys
+import threading
 from datetime import datetime
-from http.server import BaseHTTPRequestHandler, HTTPServer
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -23,24 +24,30 @@ class Cache:
         self.mtime = 0.0
         self.by_day: dict = {}
         self.dates: list = []
+        # Requests are served on threads, and the tracker appends often enough
+        # that a page's /api/dates and /api/day usually both find the log moved.
+        # Without the lock each would run its own multi-second parse; with it the
+        # second waits for the first and then finds the mtime already current.
+        self._lock = threading.Lock()
 
     def refresh(self):
-        try:
-            mt = self.log_path.stat().st_mtime
-        except OSError:
-            return
-        if mt == self.mtime:
-            return
-        t0 = datetime.now()
-        entries = parse_log(self.log_path)
-        self.by_day = aggregate_by_day(entries)
-        self.dates = sorted(self.by_day.keys())
-        self.mtime = mt
-        elapsed = (datetime.now() - t0).total_seconds()
-        print(
-            f"[parser] {len(entries)} entries across {len(self.dates)} days in {elapsed:.2f}s",
-            file=sys.stderr,
-        )
+        with self._lock:
+            try:
+                mt = self.log_path.stat().st_mtime
+            except OSError:
+                return
+            if mt == self.mtime:
+                return
+            t0 = datetime.now()
+            entries = parse_log(self.log_path)
+            self.by_day = aggregate_by_day(entries)
+            self.dates = sorted(self.by_day.keys())
+            self.mtime = mt
+            elapsed = (datetime.now() - t0).total_seconds()
+            print(
+                f"[parser] {len(entries)} entries across {len(self.dates)} days in {elapsed:.2f}s",
+                file=sys.stderr,
+            )
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -184,7 +191,11 @@ def main():
     Handler.cache = cache
     Handler.config_path = args.config
 
-    server = HTTPServer((args.host, args.port), Handler)
+    # Threaded because a reparse of a large log takes seconds: served one at a
+    # time, every page, stylesheet and settings request would queue behind it,
+    # and the page couldn't even draw a loader while it waited.
+    server = ThreadingHTTPServer((args.host, args.port), Handler)
+    server.daemon_threads = True
     suffix = "" if args.config.exists() else " (absent — palette defaults)"
     print(f"Window Tracker UI", file=sys.stderr)
     print(f"  Log:     {args.log}", file=sys.stderr)

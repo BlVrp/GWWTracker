@@ -110,6 +110,13 @@ examples).
   there or they vanish. The arrows are `conic-gradient` wedges because `mask` is
   ignored on those pseudo-elements and a data-URI SVG can't read a custom
   property.
+- Anything that waits on the server goes through `js/loading.js`
+  (`showLoading` / `showFailed` / `hideLoading`, and `activityMarker` for
+  background refreshes). Mark every load, not just the slow ones: the grace
+  period in `css/loading.css` is what keeps a cache hit from flashing a
+  spinner. Dim with its scrim, never by animating `opacity` on the content —
+  Chrome's compositor renders the palette's out-of-gamut oklch colours wrongly
+  on an animated layer (the neon preset's blues turn solid yellow).
 - Tunables are module-level constants near the top of each file, not literals
   buried in functions.
 - Diagnostics go to stderr; the tracker also prints each logged entry to stdout

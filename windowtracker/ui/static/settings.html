@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/css/sidebar.css">
 <link rel="stylesheet" href="/css/timeline.css">
 <link rel="stylesheet" href="/css/settings.css">
+<link rel="stylesheet" href="/css/loading.css">
 </head>
 <body>
 <header>
@@ -25,7 +26,7 @@
   </div>
 </header>
 <main class="settings">
-  <div class="fields">
+  <div class="fields" id="fields">
     <section class="section">
       <h2>Palette</h2>
       <p class="lede">
@@ -53,9 +54,11 @@
   <aside class="preview">
     <h2>Preview</h2>
     <p class="lede" id="preview-source">Your most recent day's apps.</p>
-    <div class="swatches" id="swatch-blocks"></div>
-    <div class="preview-timeline" id="preview-timeline"></div>
-    <div id="swatch-bars"></div>
+    <div id="preview-samples">
+      <div class="swatches" id="swatch-blocks"></div>
+      <div class="preview-timeline" id="preview-timeline"></div>
+      <div id="swatch-bars"></div>
+    </div>
     <p class="lede footnote">
       Saved settings reach an open dashboard on its next auto-refresh.
     </p>

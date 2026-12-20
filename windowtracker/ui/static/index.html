@@ -9,6 +9,7 @@
 <link rel="stylesheet" href="/css/header.css">
 <link rel="stylesheet" href="/css/timeline.css">
 <link rel="stylesheet" href="/css/sidebar.css">
+<link rel="stylesheet" href="/css/loading.css">
 </head>
 <body>
 <header>
@@ -26,6 +27,7 @@
     <button id="zoom-in" title="Zoom in (Ctrl++)">+</button>
   </div>
   <div class="stats">
+    <span class="spinner small activity" id="activity" title="Refreshing" aria-hidden="true"></span>
     <div>Active <strong id="stat-active">—</strong></div>
     <div>AFK <strong id="stat-afk">—</strong></div>
     <div>Tracked <strong id="stat-tracked">—</strong></div>
@@ -39,7 +41,7 @@
     </svg>
   </a>
 </header>
-<main>
+<main id="day-view">
   <div class="side-panel">
     <div class="section">
       <h2>Top Apps</h2>

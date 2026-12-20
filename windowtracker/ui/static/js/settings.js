@@ -6,6 +6,7 @@ import {
 import { DASHBOARD_DEFAULTS, MODES, ZOOM_MAX, ZOOM_MIN } from './config.js';
 import { $, el } from './dom.js';
 import { normalizeHex } from './hex.js';
+import { hideLoading, showLoading } from './loading.js';
 import { applyMode } from './mode.js';
 import { PRESETS, SCHEMES, THEME_DEFAULTS, paintBlock, setTheme } from './palette.js';
 
@@ -342,7 +343,11 @@ function renderTimeline() {
   }
 }
 
+/** Swap the preview's stand-in apps for the latest day's, once the log answers. */
 async function loadSampleApps() {
+  const host = $('preview-samples');
+  showLoading(host, 'Loading your apps…');
+  let note = 'Example apps — nothing tracked yet.';
   try {
     const dates = await fetchDates();
     if (dates.length) {
@@ -350,14 +355,16 @@ async function loadSampleApps() {
       const apps = ((day.summary || {}).top_apps || []).slice(0, PREVIEW_APPS);
       if (apps.length) {
         sampleApps = apps;
-        $('preview-source').textContent = `Your apps from ${day.date}.`;
-        return;
+        note = `Your apps from ${day.date}.`;
       }
     }
   } catch (err) {
     console.warn('preview sample fetch failed:', err);
+    note = 'Example apps — your log couldn’t be read.';
   }
-  $('preview-source').textContent = 'Example apps — nothing tracked yet.';
+  $('preview-source').textContent = note;
+  renderPreview();
+  hideLoading(host);
 }
 
 // --- Load / save -----------------------------------------------------------
@@ -396,6 +403,7 @@ async function save() {
 (async function init() {
   // Read the stylesheet's colours before anything paints over them.
   colorDefaults();
+  showLoading($('fields'), 'Loading settings…');
   try {
     adopt(await fetchConfig());
   } catch (err) {
@@ -403,11 +411,18 @@ async function save() {
     adopt({});
   }
   saved = snapshot();
+  // applyMode paints from colors.js's copy, which is still empty here; painting
+  // that would strip preflight's cached colours off the page and show the
+  // stylesheet's until something set them again.
+  setColors(values.colors);
   editMode = applyMode(values.dashboard.mode, repaint);
-  await loadSampleApps();
   buildModeSwitch();
   buildFields();
   renderPreview();
+  hideLoading($('fields'));
+  // Not awaited: the log can take seconds to parse, and nothing on the page
+  // but the preview's sample apps depends on it. They redraw when it answers.
+  loadSampleApps();
 
   $('save').onclick = save;
   $('reset').onclick = () => {

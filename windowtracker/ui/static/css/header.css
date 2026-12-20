@@ -25,6 +25,9 @@ header .logo { height: 22px; width: 22px; border-radius: 5px; display: block; ma
 .zoom-nav button { min-width: 28px; }
 .stats { display: flex; gap: 20px; margin-left: auto; color: var(--muted); }
 .stats strong { color: var(--fg); margin-left: 6px; font-variant-numeric: tabular-nums; }
+/* The totals belong to the day on screen, so while another is loading they fade
+   with it — after loading.css's grace period, and back at once. */
+.stats.stale strong { color: var(--muted); transition: color 0s 0.15s; }
 .icon-btn {
   display: flex;
   align-items: center;

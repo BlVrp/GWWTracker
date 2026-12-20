@@ -1,0 +1,78 @@
+/* Waiting on the server. A .busy-host region is marked by js/loading.js: while
+   .is-loading a scrim dims it and a captioned spinner card floats over it, and
+   .is-failed swaps the spinner for an error.
+
+   Both hold off for a grace period first. Most requests answer from the
+   server's cache in a millisecond, and a spinner that blinks on and off for
+   those reads as a glitch; only a reparse of a large log (a few seconds) is
+   slow enough to deserve one. The delay sits on the way *in* only, so the page
+   comes back the moment the data does. It's an animation delay rather than a
+   transition's: a transition needs a style to start from, and a host marked
+   before the first paint has none, so it would skip the grace period.
+
+   The dimming is a scrim laid over the content, never opacity animated on the
+   content itself. Chrome moves an element with a running opacity animation
+   onto a compositor layer, and that path mangles oklch colours outside sRGB —
+   the neon preset's blues came out solid yellow. The scrim and the card hold
+   only the stylesheet's own hex colours, so animating them is safe. */
+.busy-host { position: relative; }
+
+.loader {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 50;
+  background: color-mix(in srgb, var(--bg) 65%, transparent);
+  visibility: hidden;
+  opacity: 0;
+  /* What's under it stays scrollable; a stale day is still worth reading. */
+  pointer-events: none;
+}
+.is-loading > .loader { animation: loader-in 0.15s ease 0.15s forwards; }
+.is-failed > .loader { visibility: visible; opacity: 1; }
+
+.loader-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 6px 20px var(--shadow);
+  color: var(--muted);
+  font-size: 12px;
+}
+.is-failed .loader-card { color: var(--danger); }
+.is-failed .loader-card .spinner { display: none; }
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+.spinner.small { width: 12px; height: 12px; }
+
+/* The header's background-refresh marker. Hidden by visibility rather than
+   display so the stats beside it don't shift each time a refresh starts. It
+   only ever appears through `appear`, which leaves opacity free for the
+   reduced-motion pulse below. */
+.activity { visibility: hidden; align-self: center; }
+.activity.active { animation: spin 0.8s linear infinite, appear 0s 0.15s forwards; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes loader-in { to { visibility: visible; opacity: 1; } }
+@keyframes appear { to { visibility: visible; } }
+@keyframes pulse { 50% { opacity: 0.35; } }
+
+/* Still says "working", without the rotation. */
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: pulse 1.6s ease-in-out infinite; }
+  .activity.active { animation: pulse 1.6s ease-in-out infinite, appear 0s 0.15s forwards; }
+}
